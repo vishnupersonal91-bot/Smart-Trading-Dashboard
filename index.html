@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Smart Trading Management and Profit/Loss Analytics">
+  <title>TradeWise | Smart Trading Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">T</span><span>TradeWise</span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav>
+        <a class="nav-link active" href="#overview"><span>▦</span> Overview</a>
+        <a class="nav-link" href="#trade-entry"><span>＋</span> Add trade</a>
+        <a class="nav-link" href="#history"><span>↗</span> Trade history</a>
+        <a class="nav-link" href="#analytics"><span>▥</span> Analytics</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-note"><span class="secure-dot"></span><div><strong>Your data is private</strong><small>Protected by Supabase RLS</small></div></div>
+        <button id="logoutBtn" class="button button-quiet full-width" hidden>Log out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">TRADING WORKSPACE</p><h1>Smart Trading Dashboard</h1></div>
+        <div class="topbar-right"><span id="connectionStatus" class="status-pill"><i></i> Not connected</span><div id="userBadge" class="user-badge">GU</div></div>
+      </header>
+
+      <section id="setupNotice" class="notice">
+        <strong>One-time setup required</strong>
+        <p>Add your Supabase Project URL and publishable key in <code>js/supabase.js</code>, then refresh this page. Follow the README for the database setup.</p>
+      </section>
+
+      <section id="authSection" class="auth-layout">
+        <div class="auth-copy">
+          <p class="eyebrow">YOUR TRADING, IN CONTROL</p>
+          <h2>Make every trade<br><span>count.</span></h2>
+          <p>Record trades, understand your performance and make decisions with clear numbers.</p>
+          <div class="auth-points"><span>✓ Personal trading journal</span><span>✓ Realized P&amp;L analytics</span><span>✓ Secure account access</span></div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-tabs"><button id="showLogin" class="auth-tab active" type="button">Log in</button><button id="showSignup" class="auth-tab" type="button">Create account</button></div>
+          <h3 id="authTitle">Welcome back</h3><p class="muted" id="authSubtitle">Log in to view your trading workspace.</p>
+          <form id="authForm">
+            <label>Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+            <label>Password<input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required></label>
+            <button id="authSubmit" class="button button-primary full-width" type="submit">Log in</button>
+          </form>
+          <p id="authMessage" class="form-message" role="status"></p>
+          <p class="tiny muted">Demo project: use your own Supabase project. Never share your password or secret keys.</p>
+        </div>
+      </section>
+
+      <div id="dashboard" hidden>
+        <section id="overview" class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Your performance</h2></div><span id="lastUpdated" class="muted tiny">Updated when data loads</span></div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Total trades</span><span class="stat-icon">↗</span></div><strong id="totalTrades">0</strong><small>All recorded positions</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Realized net P&amp;L</span><span class="stat-icon">₹</span></div><strong id="netPL">₹0.00</strong><small>Closed trades after fees</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Win rate</span><span class="stat-icon">％</span></div><strong id="winRate">0.0%</strong><small id="winRateDetail">0 winning closed trades</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Open positions</span><span class="stat-icon">◷</span></div><strong id="openTrades">0</strong><small>Not included in realized P&amp;L</small></article>
+          </div>
+        </section>
+
+        <section id="trade-entry" class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">TRADE JOURNAL</p><h2>Add a trade</h2></div></div>
+          <form id="tradeForm" class="trade-form panel">
+            <label>Symbol<input id="symbol" maxlength="20" placeholder="e.g. TCS" required></label>
+            <label>Position<select id="tradeType"><option value="LONG">Long (Buy)</option><option value="SHORT">Short (Sell)</option></select></label>
+            <label>Quantity<input id="quantity" type="number" min="0.0001" step="0.0001" placeholder="10" required></label>
+            <label>Entry price<input id="entryPrice" type="number" min="0.0001" step="0.0001" placeholder="100.00" required></label>
+            <label>Exit price <small class="muted">(optional)</small><input id="exitPrice" type="number" min="0.0001" step="0.0001" placeholder="Leave blank if open"></label>
+            <label>Fees<input id="fees" type="number" min="0" step="0.01" value="0" required></label>
+            <button class="button button-primary form-submit" type="submit">＋ Save trade</button>
+            <p id="tradeMessage" class="form-message form-message-wide" role="status"></p>
+          </form>
+        </section>
+
+        <section id="analytics" class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">ANALYTICS</p><h2>Trading insights</h2></div></div>
+          <div class="charts-grid">
+            <article class="panel chart-panel"><div class="panel-heading"><div><h3>Monthly realized P&amp;L</h3><p class="muted tiny">Net result by closing month</p></div></div><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></article>
+            <article class="panel chart-panel"><div class="panel-heading"><div><h3>Trade outcomes</h3><p class="muted tiny">Closed winning, losing and breakeven trades</p></div></div><div class="chart-wrap chart-wrap-small"><canvas id="outcomeChart"></canvas></div></article>
+          </div>
+        </section>
+
+        <section id="history" class="section-block">
+          <div class="section-heading history-heading"><div><p class="eyebrow">ACTIVITY</p><h2>Trade history</h2></div><button id="exportBtn" class="button button-secondary" type="button">↓ Export CSV</button></div>
+          <div class="panel history-panel">
+            <div class="filters"><input id="searchTrades" type="search" placeholder="Search symbol..."><select id="statusFilter"><option value="ALL">All statuses</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select><select id="resultFilter"><option value="ALL">All results</option><option value="PROFIT">Profit</option><option value="LOSS">Loss</option></select></div>
+            <div class="table-scroll"><table><thead><tr><th>Symbol</th><th>Position</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Status</th><th>Net P&amp;L</th><th>Actions</th></tr></thead><tbody id="tradeTable"><tr><td colspan="8" class="empty-state">Log in to load your trades.</td></tr></tbody></table></div>
+            <p id="emptyHint" class="muted tiny"></p>
+          </div>
+        </section>
+      </div>
+      <footer>TradeWise · Educational trading journal · Not investment advice</footer>
+    </main>
+  </div>
+  <script src="js/supabase.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
